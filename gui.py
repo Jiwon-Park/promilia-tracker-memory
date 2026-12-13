@@ -2,6 +2,7 @@
 트래커마다 다른 것은 meta 로 받음: app · ver · port · map · ico · admin(권한 확인) · admin_msg · diag(diag 모듈) · upd(updater.Updater)
   · repo_url(GitHub 버튼) · toggles([(설정 키, 이름)]) · info(고급 설정 아래 안내 글) · gacha_hint(관측 기록 카드 안내) · lite(관측 기록 카드 숨김)
   · remote({'new_code': 함수} · 있으면 '다른 기기 연결' 카드 · 11-28) — 상태는 St.remote(off · wait · on · error) · St.viewers · St.remote_msg
+  · img_url(메모리 읽기가 막혔을 때 경고 카드의 「이미지 트래커 받기」 주소 · 12-13 · 메모리 트래커만)
 
 라운디드 스퀘어 카드 · 버튼은 캔버스에 직접 그림 (작은 R · 프로밀리아 가이드 사이트와 같은 금색 · 어두운 배경)
 글꼴: Pretendard(11-28 사용자 지시 · 가변 글꼴 Pretendard Variable) — exe 안 assets/PretendardVariable.ttf 를 이 프로그램 안에서만 불러옴(설치하지 않음 · Windows 10 에서도 같은 글꼴 · SIL OFL 1.1 · assets/OFL.txt) → 그래도 없으면 맑은 고딕
@@ -390,24 +391,22 @@ class App:
             rrect(cv, P(x1), P(y), P(x2), P(y + 40), P(R), fill=C['grn_bg'], outline='')
             cv.create_text(P(x1 + 18), P(y + 20), text=f"v{self.meta['ver']} 으로 업데이트했어요", anchor='w', fill=C['grn'], font=self.font(13, True))
             y += 52
-        # 12-09 (메모리 트래커 2.4.6 · 사용자 지시): 게임 메모리 읽기가 막힌 동안 — 안내 + 지금 도는 보안 프로그램(S.secblock · 이 트래커가 정한 이름표에 있는 것만)
-        #   S.secblock 이 None 이면 그리지 않음(화면 인식 트래커는 이 값이 없음)
+        # 12-09 (메모리 트래커 2.4.6 · 사용자 지시): 게임 메모리 읽기가 막힌 동안 경고 카드 — S.secblock 이 None 이면 그리지 않음(화면 인식 트래커는 이 값이 없음)
+        # 12-13 (2.4.8 · 사용자 지시 「보안 프로그램 종료 안내 빼고 이미지 트래커로」): 통계상 보안 프로그램과 상관이 없어(실행의 약 25% · 없는 PC 가 더 많이 막힘)
+        #   「보안 프로그램 종료」 안내와 실행 중인 보안 프로그램 목록을 빼고, 원인 확인 중 · 백신을 끄지 말 것 · 이미지 트래커 받기 버튼(meta img_url)
         sb = getattr(S, 'secblock', None)
         if sb is not None:
             top = y
             rid = rrect(cv, P(x1), P(y), P(x2), P(y + 10), P(R), fill=C['card'], outline=C['warn'])
             cv.create_text(P(x1 + 18), P(y + 26), text='게임 메모리 읽기가 막혔어요', anchor='w', fill=C['warn'], font=self.font(15, True))
-            t = cv.create_text(P(x1 + 18), P(y + 46), text='보안 프로그램이 다른 프로그램의 메모리 읽기를 막는 경우가 있어요. 아래 프로그램을 종료한 뒤 「다시 찾기」를 눌러 주세요. Windows 보안(Defender)은 끄지 마세요.',
+            t = cv.create_text(P(x1 + 18), P(y + 46), text='일부 PC에서 게임을 켜고 잠시 뒤부터 메모리를 읽을 수 없게 되는 현상이 있어요. 원인은 확인하고 있어요. '
+                               '보안 프로그램(백신)을 꺼도 해결되지 않으니 끄지 마세요. 그동안은 게임 화면을 읽는 이미지 트래커를 이용해 주세요.',
                                anchor='nw', fill=C['tx2'], font=self.font(12), width=P(x2 - x1 - 36))
-            y = cv.bbox(t)[3] / self.k + 10
-            rrect(cv, P(x1 + 18), P(y), P(x2 - 18), P(y + 10), P(RB), fill=C['card2'], outline='', tags='sbl')
-            ly = y + 10
-            cv.create_text(P(x1 + 32), P(ly), text='실행 중인 보안 프로그램', anchor='nw', fill=C['tx3'], font=self.font(11, True)); ly += 22
-            for n in (sb or ['알려진 보안 프로그램은 찾지 못했어요 — 은행 · 결제용 보안 프로그램이 켜져 있으면 종료해 보세요']):
-                t = cv.create_text(P(x1 + 32), P(ly), text=('• ' + n) if sb else n, anchor='nw', fill=C['tx'] if sb else C['tx2'], font=self.font(13, bool(sb)), width=P(x2 - x1 - 64))
-                ly = cv.bbox(t)[3] / self.k + 4
-            cv.delete('sbl'); bid = rrect(cv, P(x1 + 18), P(y), P(x2 - 18), P(ly + 8), P(RB), fill=C['card2'], outline=''); cv.tag_lower(bid)
-            y = ly + 8 + 16
+            y = cv.bbox(t)[3] / self.k + 12
+            if self.meta.get('img_url'):
+                self.button('img_trk', x1 + 18, y, x2 - 18, y + 36, '이미지 트래커 받기', 'down', 'gold')
+                y += 36
+            y += 16
             cv.delete(rid); rid = rrect(cv, P(x1), P(top), P(x2), P(y), P(R), fill=C['card'], outline=C['warn']); cv.tag_lower(rid)
             y += 14
         # 새 버전 안내 카드 (updater.py) — 새 버전이 있을 때만 · 업데이트는 사용자가 릴리스 페이지에서 직접 받음(강제 업데이트 없음) · 「나중에」로 이번 실행 동안 숨김
@@ -566,6 +565,8 @@ class App:
             return self.gacha_delete()
         elif k == 'gh' and self.meta.get('repo_url'):
             webbrowser.open(self.meta['repo_url'])
+        elif k == 'img_trk' and self.meta.get('img_url'):                     # 12-13 (2.4.8): 메모리 읽기가 막혔을 때 이미지 트래커 받는 곳
+            webbrowser.open(self.meta['img_url'])
         elif k == 'adv':
             self.adv = not self.adv
         elif k in ('auto', 'motion', 'autoupdate', 'tray', 'autoquit') or k in [t[0] for t in (self.meta.get('toggles') or [])]:   # 11-28: meta 의 토글(인식 통계 등)도 눌리게
